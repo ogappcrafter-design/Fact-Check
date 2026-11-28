@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060B">
+<meta name="robots" content="noindex, nofollow">
+<title>Fact Check — Download</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--void:#05060B;--ink:#0B0E1A;--panel:#141933;--cyan:#38F2FF;--magenta:#FF3D9A;--violet:#8B5CFF;--amber:#FFC24B;--lime:#7CFF6B;--text:#E8FBFF;--muted:#8A93B8}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--void);color:var(--text);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;overflow-x:hidden}
+  canvas#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+  .grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(56,242,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(56,242,255,.04) 1px,transparent 1px);background-size:42px 42px;animation:drift 18s linear infinite;mask-image:radial-gradient(ellipse at 50% 20%,#000 30%,transparent 80%)}
+  @keyframes drift{to{background-position:0 168px}}
+  main{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 60px}
+
+  .hero{text-align:center;padding:30px 0 8px}
+  .lens{width:150px;height:150px;margin:0 auto 26px;position:relative}
+  .lens .ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--cyan);box-shadow:0 0 30px rgba(56,242,255,.35),inset 0 0 30px rgba(56,242,255,.15)}
+  .lens .ticks{position:absolute;inset:8px;border-radius:50%;border:6px dotted rgba(56,242,255,.7);animation:spin 9s linear infinite}
+  .lens .arc{position:absolute;inset:26px;border-radius:50%;border:3px solid transparent;border-top-color:var(--magenta);border-right-color:var(--magenta);animation:spin 2.6s linear infinite reverse;filter:drop-shadow(0 0 6px var(--magenta))}
+  .lens .beam{position:absolute;left:14%;right:14%;height:2px;top:50%;background:linear-gradient(90deg,transparent,#fff,transparent);animation:beam 2.2s ease-in-out infinite alternate;box-shadow:0 0 12px var(--cyan)}
+  .lens .glint{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--magenta);top:36%;right:34%;box-shadow:0 0 14px var(--magenta)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes beam{from{top:22%}to{top:78%}}
+
+  .wordart{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:.14em;line-height:.98;font-size:clamp(52px,15vw,84px);position:relative;display:inline-block}
+  .wordart span{display:block;background:linear-gradient(100deg,var(--cyan),#fff 30%,var(--magenta) 55%,var(--violet) 75%,var(--cyan));background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 4s linear infinite;filter:drop-shadow(-2px 0 0 rgba(255,61,154,.75)) drop-shadow(2px 0 0 rgba(56,242,255,.75)) drop-shadow(0 0 22px rgba(56,242,255,.45))}
+  .wordart span+span{background-image:linear-gradient(100deg,var(--magenta),#fff 30%,var(--cyan) 55%,var(--violet) 75%,var(--magenta))}
+  .wordart::after{content:"";position:absolute;top:0;bottom:0;width:26px;left:-30px;background:linear-gradient(90deg,transparent,rgba(56,242,255,.9),#fff,transparent);animation:wipe 1.4s .2s cubic-bezier(.6,0,.2,1) forwards}
+  @keyframes shimmer{to{background-position:-250% 0}}
+  @keyframes wipe{to{left:calc(100% + 10px);opacity:0}}
+  .tag{color:var(--muted);margin-top:16px;font-size:17px}
+
+  .card{margin-top:26px;border-radius:22px;padding:20px;background:linear-gradient(180deg,rgba(22,27,54,.85),rgba(11,14,26,.75));border:1px solid rgba(56,242,255,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .card.mag{border-color:rgba(255,61,154,.32)}
+  .h{font-family:Orbitron,sans-serif;font-weight:900;font-size:14px;letter-spacing:.22em;background:linear-gradient(90deg,var(--cyan),#fff,var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:12px;filter:drop-shadow(0 0 10px rgba(56,242,255,.35))}
+
+  .dl{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:19px 22px;border-radius:999px;text-decoration:none;font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:.16em;font-size:15px;color:var(--void);background:linear-gradient(90deg,var(--cyan),#7ff7ff 45%,var(--violet));box-shadow:0 0 0 0 rgba(56,242,255,.6),0 10px 40px rgba(56,242,255,.35);animation:pulse 2.2s ease-out infinite;transition:transform .12s}
+  .dl:active{transform:scale(.96)}
+  .dl svg{width:22px;height:22px}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(56,242,255,.55),0 10px 40px rgba(56,242,255,.35)}70%{box-shadow:0 0 0 18px rgba(56,242,255,0),0 10px 40px rgba(56,242,255,.35)}100%{box-shadow:0 0 0 0 rgba(56,242,255,0),0 10px 40px rgba(56,242,255,.35)}}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+  .chip{font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid rgba(56,242,255,.35);background:rgba(56,242,255,.1);color:var(--cyan)}
+  .chip.m{border-color:rgba(255,61,154,.35);background:rgba(255,61,154,.1);color:var(--magenta)}
+  .chip.l{border-color:rgba(124,255,107,.35);background:rgba(124,255,107,.1);color:var(--lime)}
+  .sha{margin-top:12px;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--muted);word-break:break-all;text-align:center}
+
+  ol.steps{list-style:none;counter-reset:s}
+  ol.steps li{counter-increment:s;display:flex;gap:14px;padding:10px 0;line-height:1.45;font-size:15px}
+  ol.steps li::before{content:counter(s);flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:Orbitron,sans-serif;font-weight:900;font-size:13px;color:var(--void);background:linear-gradient(135deg,var(--magenta),var(--violet));box-shadow:0 0 14px rgba(255,61,154,.45)}
+  ol.steps b{color:var(--cyan);font-weight:600}
+
+  .feat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .f{padding:14px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06)}
+  .f .k{font-family:Orbitron,sans-serif;font-weight:900;font-size:22px;background:linear-gradient(90deg,var(--cyan),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .f p{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4}
+  .note{font-size:13px;color:var(--muted);line-height:1.5;margin-top:10px}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:34px;opacity:.7}
+  .reveal{opacity:0;transform:translateY(18px);animation:up .8s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes up{to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="grid"></div>
+<main>
+  <section class="hero">
+    <div class="lens reveal"><div class="ring"></div><div class="ticks"></div><div class="arc"></div><div class="beam"></div><div class="glint"></div></div>
+    <h1 class="wordart reveal" style="animation-delay:.15s" aria-label="Fact Check"><span>FACT</span><span>CHECK</span></h1>
+    <p class="tag reveal" style="animation-delay:.5s">Every frame. Every shadow. Twice.</p>
+  </section>
+
+  <section class="card reveal" style="animation-delay:.7s">
+    <a class="dl" id="dl" href="https://github.com/ogappcrafter-design/fact-check/releases/latest/download/FactCheck.apk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+      DOWNLOAD APK
+    </a>
+    <div class="meta">
+      <span class="chip" id="ver">Latest build</span>
+      <span class="chip m" id="size">Android 9+</span>
+      <span class="chip l">On-device · no internet</span>
+    </div>
+    <div class="sha" id="sha"></div>
+  </section>
+
+  <section class="card mag reveal" style="animation-delay:.85s">
+    <div class="h">INSTALL</div>
+    <ol class="steps">
+      <li><span>Tap <b>Download APK</b>. If Chrome warns that it can be harmful, tap <b>Download anyway</b>. It's yours, built from your repo.</span></li>
+      <li><span>Open the file from the notification or your <b>Downloads</b>.</span></li>
+      <li><span>If asked, allow <b>Install unknown apps</b> for Chrome, then go back and tap <b>Install</b>.</span></li>
+      <li><span>If Play Protect pops up, tap <b>More details → Install anyway</b>. It flags every app that isn't from the Play Store.</span></li>
+      <li><span>Open <b>Fact Check</b>, allow alerts, pick your folders, then hit <b>Start scan</b>. Plug in for big folders.</span></li>
+    </ol>
+    <p class="note">Updating later: download again and install over the top. Your scan history and Review folder stay put.</p>
+  </section>
+
+  <section class="card reveal" style="animation-delay:1s">
+    <div class="h">HOW HARD IT LOOKS</div>
+    <div class="feat">
+      <div class="f"><div class="k">30</div><p>processed versions of every photo: brightened, night-boosted, sharpened, rotated, zoomed into tiles</p></div>
+      <div class="f"><div class="k">4×</div><p>passes over every video: skim, in-between frames, zoom tiles, then 5 frames/sec around anything</p></div>
+      <div class="f"><div class="k">5</div><p>detectors: faces, bodies, silhouettes, scene cues, movement and lighting changes</p></div>
+      <div class="f"><div class="k">0</div><p>files lost. Every move is a copy checked by SHA-256 before the original is touched</p></div>
+    </div>
+  </section>
+
+  <footer>Built for one person. Outbox Enter</footer>
+</main>
+<script>
+(()=>{const c=document.getElementById('bg'),x=c.getContext('2d');let w,h,p=[];
+function r(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;p=Array.from({length:60},()=>({x:Math.random()*w,y:Math.random()*h,s:Math.random(),v:.2+Math.random()*.6}))}
+r();addEventListener('resize',r);
+(function f(){x.clearRect(0,0,w,h);const g=x.createRadialGradient(w*.5,h*.15,0,w*.5,h*.15,Math.max(w,h)*.8);g.addColorStop(0,'#1A1F3D');g.addColorStop(1,'#05060B');x.fillStyle=g;x.fillRect(0,0,w,h);
+for(const q of p){q.y-=q.v*devicePixelRatio;if(q.y<0){q.y=h;q.x=Math.random()*w}x.beginPath();x.arc(q.x,q.y,(1+q.s*2.2)*devicePixelRatio,0,7);x.fillStyle=q.s>.7?'rgba(255,61,154,.55)':'rgba(56,242,255,.45)';x.fill()}
+requestAnimationFrame(f)})()})();
+fetch('build.json',{cache:'no-store'}).then(r=>r.json()).then(b=>{
+  document.getElementById('ver').textContent='v'+b.version;
+  document.getElementById('size').textContent=(b.bytes/1048576).toFixed(1)+' MB · Android 9+';
+  document.getElementById('sha').textContent='SHA-256 '+b.sha256;
+}).catch(()=>{});
+</script>
+</body>
+</html>

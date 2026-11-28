@@ -1,0 +1,121 @@
+name: Build & publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Fonts (OFL, from google/fonts)
+        run: |
+          mkdir -p app/src/main/res/font
+          curl -fsSL --retry 3 -o app/src/main/res/font/orbitron.ttf "https://github.com/google/fonts/raw/main/ofl/orbitron/Orbitron%5Bwght%5D.ttf"
+          curl -fsSL --retry 3 -o app/src/main/res/font/space_grotesk.ttf "https://github.com/google/fonts/raw/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+          file app/src/main/res/font/*.ttf
+          for f in app/src/main/res/font/*.ttf; do file "$f" | grep -qi "font" || { echo "::error::$f is not a font"; exit 1; }; done
+
+      # One signing key for every build, so new versions install over old ones.
+      - name: Restore signing key
+        uses: actions/cache@v4
+        with:
+          path: .signing
+          key: fc-signing-v1
+
+      - name: Create signing key (first build only)
+        run: |
+          if [ ! -f .signing/fc.jks ]; then
+            mkdir -p .signing
+            keytool -genkeypair -keystore .signing/fc.jks -alias factcheck -keyalg RSA -keysize 4096 -validity 36500 \
+              -storepass factcheck-local -keypass factcheck-local -dname "CN=Fact Check, O=Outbox Enter"
+          fi
+
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
+
+      - name: Build signed release APK
+        env:
+          FC_KEYSTORE_PATH: ${{ github.workspace }}/.signing/fc.jks
+          FC_KEYSTORE_PASSWORD: factcheck-local
+          FC_KEY_ALIAS: factcheck
+          FC_KEY_PASSWORD: factcheck-local
+          FC_VERSION_CODE: ${{ github.run_number }}
+        run: gradle :app:assembleRelease --stacktrace
+
+      - name: Package
+        id: pkg
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/FactCheck.apk
+          cp app/build/outputs/mapping/release/mapping.txt dist/FactCheck-mapping.txt
+          SHA=$(sha256sum dist/FactCheck.apk | cut -d' ' -f1)
+          SIZE=$(stat -c %s dist/FactCheck.apk)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "version=1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          mkdir -p _site
+          cp -r site/* _site/
+          printf '{"version":"1.0.%s","sha256":"%s","bytes":%s,"built":"%s"}\n' "${{ github.run_number }}" "$SHA" "$SIZE" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > _site/build.json
+          cat _site/build.json
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: app/build/reports
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FactCheck-${{ steps.pkg.outputs.version }}
+          path: dist/
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.pkg.outputs.version }}
+          name: Fact Check ${{ steps.pkg.outputs.version }}
+          body: |
+            Signed APK for sideloading.
+            SHA-256: `${{ steps.pkg.outputs.sha }}`
+            `FactCheck-mapping.txt` is the R8 deobfuscation map for crash traces.
+          files: |
+            dist/FactCheck.apk
+            dist/FactCheck-mapping.txt
+          make_latest: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

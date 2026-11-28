@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fc_void">#05060B</color>
+    <color name="fc_cyan">#38F2FF</color>
+
+    <style name="Theme.FactCheck" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fc_void</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.FactCheck.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/fc_void</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.FactCheck</item>
+    </style>
+</resources>
