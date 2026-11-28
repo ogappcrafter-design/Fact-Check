@@ -189,7 +189,10 @@ class MediaAnalyzer(
                     r.getScaledFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST, maxDim, maxDim)
                 }.getOrNull() ?: runCatching { r.getFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST) }.getOrNull()
                 ?: return null
-                var b = ImageOps.ensureArgb(ImageOps.scaleDown(raw, maxDim))
+                val scaled = ImageOps.scaleDown(raw, maxDim)
+                if (scaled !== raw) raw.recycle()
+                var b = ImageOps.ensureArgb(scaled)
+                if (b !== scaled) scaled.recycle()
                 // Some devices hand back frames without applying the rotation flag.
                 val looksUnrotated = (vw > vh) == (b.width > b.height)
                 if ((rotation == 90 || rotation == 270) && looksUnrotated && vw != vh) {

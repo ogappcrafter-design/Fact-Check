@@ -42,8 +42,14 @@ class ScanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
         // 1. Inventory
         val jobs = mutableListOf<Job>()
+        var lostFolders = 0
         for (folder in prefs.folders) {
             val tree = Uri.parse(folder)
+            if (storage.root(tree) == null) {
+                lostFolders++
+                repo.log("FOLDER_UNREACHABLE", folder, null, null, "Access was revoked or the folder was removed — re-add it")
+                continue
+            }
             storage.walkMedia(tree) { doc, parent ->
                 val prev = repo.get(doc.uri.toString())
                 val skip = !rescanAll && prev != null && prev.status != Status.ERROR && prev.size == doc.size
@@ -56,7 +62,7 @@ class ScanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
         repo.log("SCAN_START", "${jobs.size} files", prefs.sensitivity.label, if (prefs.deepVideo) "deep video" else "standard video")
         if (jobs.isEmpty()) {
-            Graph.scan.value = ScanState(lastFinishedAt = System.currentTimeMillis(), lastSummary = "Nothing new to check")
+            Graph.scan.value = ScanState(lastFinishedAt = System.currentTimeMillis(), lastSummary = if (lostFolders > 0) "Lost access to $lostFolders folder(s) — remove and re-add them" else "Nothing new to check")
             return@withContext Result.success()
         }
 
@@ -126,7 +132,8 @@ class ScanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         } finally {
             det.close()
             repo.flush()
-            val summary = "$flagged flagged · $cleared cleared" + if (errors > 0) " · $errors unreadable" else ""
+            val summary = "$flagged flagged · $cleared cleared" + (if (errors > 0) " · $errors unreadable" else "") +
+                if (lostFolders > 0) " · lost access to $lostFolders folder(s)" else ""
             repo.log("SCAN_END", summary)
             Graph.scan.value = ScanState(lastFinishedAt = System.currentTimeMillis(), lastSummary = summary, flagged = flagged, cleared = cleared, errors = errors)
             Notifier.summary(ctx, flagged, flagged + cleared + errors, errors)

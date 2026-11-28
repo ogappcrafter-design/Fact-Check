@@ -46,6 +46,12 @@ object Notifier {
         return PendingIntent.getActivity(ctx, recordId?.hashCode() ?: 0, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
+    private fun publicStub(ctx: Context) = NotificationCompat.Builder(ctx, CH_FLAGS)
+        .setSmallIcon(R.drawable.ic_stat_flag)
+        .setContentTitle("Fact Check")
+        .setContentText("Scan update")
+        .build()
+
     fun progress(ctx: Context, title: String, text: String, fraction: Float): android.app.Notification =
         NotificationCompat.Builder(ctx, CH_PROGRESS)
             .setSmallIcon(R.drawable.ic_stat_flag)
@@ -56,6 +62,8 @@ object Notifier {
             .setProgress(1000, (fraction * 1000).toInt().coerceIn(0, 1000), fraction <= 0f)
             .setContentIntent(openApp(ctx, null))
             .setColor(0xFF38F2FF.toInt())
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicStub(ctx))
             .build()
 
     fun flagged(ctx: Context, r: MediaRecord) {
@@ -78,6 +86,9 @@ object Notifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openApp(ctx, r.id))
             .setColor(0xFFFF3D9A.toInt())
+            // Lock screen shows nothing about what was found.
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicStub(ctx))
         runCatching { NotificationManagerCompat.from(ctx).notify(r.id.hashCode(), b.build()) }
     }
 
@@ -96,6 +107,8 @@ object Notifier {
             .setAutoCancel(true)
             .setContentIntent(openApp(ctx, null))
             .setColor(0xFF38F2FF.toInt())
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicStub(ctx))
         runCatching { NotificationManagerCompat.from(ctx).notify(SUMMARY_ID, b.build()) }
     }
 }
