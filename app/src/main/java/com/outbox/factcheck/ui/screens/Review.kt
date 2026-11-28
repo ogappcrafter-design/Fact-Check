@@ -92,24 +92,43 @@ import java.util.Date
 
 private val TABS = listOf("Flagged", "Important", "Cleared", "Unreadable", "Ruled out")
 
+/** Narrow the list by what was found. Codes come from Scoring. */
+enum class MediaFilter(val label: String, val match: (MediaRecord) -> Boolean) {
+    ALL("Everything", { true }),
+    PHOTOS("Photos", { !it.isVideo }),
+    VIDEOS("Videos", { it.isVideo }),
+    FACES("Faces", { r -> r.has("face") }),
+    CLOSE("Close contact", { r -> r.has("touching", "close", "near", "eyes_closed", "closeness", "tilt") }),
+    FIGURES("Figures / bodies", { r -> r.has("body", "faceless", "silhouette", "silhouette_big") }),
+    HIDDEN("Hidden / dark / far", { r -> r.has("dark_face", "small_face", "angled_face", "dark_scene", "faceless") }),
+    MOVEMENT("Movement / lights", { r -> r.has("motion", "lights") }),
+    SETTING("Bed / car / private", { r -> r.has("setting", "clothing") }),
+    STRONG("Score 45+", { it.score >= 45 });
+}
+
+private fun MediaRecord.has(vararg codes: String) = reasons.any { it.code in codes }
+
+fun reviewList(all: Collection<MediaRecord>, tab: Int, filter: MediaFilter, byScore: Boolean): List<MediaRecord> {
+    val inTab = when (tab) {
+        0 -> all.filter { it.status == Status.FLAGGED && !it.dismissed }
+        1 -> all.filter { it.starred && !it.dismissed }
+        2 -> all.filter { it.status == Status.CLEARED }
+        3 -> all.filter { it.status == Status.ERROR }
+        else -> all.filter { it.dismissed }
+    }.filter(filter.match)
+    return if (byScore) inTab.sortedWith(compareByDescending<MediaRecord> { it.starred }.thenByDescending { it.score }.thenByDescending { it.scannedAt })
+    else inTab.sortedByDescending { it.takenAt ?: it.lastModified }
+}
+
 @Composable
 fun ReviewScreen(vm: MainViewModel, nav: NavController, initialTab: Int = 0) {
     val records by vm.records.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, TABS.lastIndex)) }
     var byScore by rememberSaveable { mutableStateOf(true) }
 
-    val list = remember(records, tab, byScore) {
-        val all = records.values
-        val filtered = when (tab) {
-            0 -> all.filter { it.status == Status.FLAGGED && !it.dismissed }
-            1 -> all.filter { it.starred && !it.dismissed }
-            2 -> all.filter { it.status == Status.CLEARED }
-            3 -> all.filter { it.status == Status.ERROR }
-            else -> all.filter { it.dismissed }
-        }
-        if (byScore) filtered.sortedWith(compareByDescending<MediaRecord> { it.starred }.thenByDescending { it.score }.thenByDescending { it.scannedAt })
-        else filtered.sortedByDescending { it.takenAt ?: it.lastModified }
-    }
+    var filter by rememberSaveable { mutableIntStateOf(0) }
+    val list = remember(records, tab, byScore, filter) { reviewList(records.values, tab, MediaFilter.values()[filter], byScore) }
+    val tabCount = remember(records, tab) { reviewList(records.values, tab, MediaFilter.ALL, byScore).size }
 
     Backdrop {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -134,8 +153,32 @@ fun ReviewScreen(vm: MainViewModel, nav: NavController, initialTab: Int = 0) {
                     )
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                MediaFilter.values().forEachIndexed { i, f ->
+                    val sel = i == filter
+                    Chip(f.label, if (sel) FC.Magenta else FC.Muted, Modifier.clip(RoundedCornerShape(50)).clickable { filter = i })
+                }
+            }
             Spacer(Modifier.height(10.dp))
+            if (list.isNotEmpty() && tab != 3) {
+                NeonButton(
+                    "Go through ${list.size} one by one",
+                    { nav.navigate("triage?tab=$tab&filter=$filter&sort=$byScore") },
+                    icon = Icons.Rounded.PlayCircle,
+                    color = FC.Magenta,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)
+                )
+                Spacer(Modifier.height(10.dp))
+            }
             if (list.isEmpty()) {
+                if (tabCount > 0) {
+                    EmptyState("NO MATCHES", "None of the $tabCount files here match \"${MediaFilter.values()[filter].label}\". Try another filter.")
+                } else
+
                 EmptyState(
                     title = when (tab) { 0 -> "NOTHING YET"; 1 -> "NONE MARKED"; 2 -> "NONE CLEARED"; 3 -> "ALL READABLE"; else -> "NONE RULED OUT" },
                     body = when (tab) {

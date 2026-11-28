@@ -53,7 +53,10 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_RECORD = "record"
         const val EXTRA_OPEN_REVIEW = "openReview"
-        fun enc(s: String): String = Uri.encode(s)
+        // Record ids are content:// URIs full of % escapes. Base64 (URL-safe) survives navigation untouched,
+        // so the id that comes out is byte-for-byte the id that went in.
+        fun enc(s: String): String = android.util.Base64.encodeToString(s.toByteArray(), android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+        fun dec(s: String): String = runCatching { String(android.util.Base64.decode(s, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)) }.getOrDefault(s)
     }
 
     private val vm: MainViewModel by viewModels()
@@ -117,13 +120,23 @@ class MainActivity : ComponentActivity() {
                             ReviewScreen(vm, nav, e.arguments?.getInt("tab") ?: 0)
                         }
                         composable("detail/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
-                            DetailScreen(vm, nav, Uri.decode(e.arguments?.getString("id") ?: ""))
+                            DetailScreen(vm, nav, dec(e.arguments?.getString("id") ?: ""))
                         }
                         composable(
                             "viewer/{id}?t={t}",
                             arguments = listOf(navArgument("id") { type = NavType.StringType }, navArgument("t") { type = NavType.LongType; defaultValue = 0L })
                         ) { e ->
-                            ViewerScreen(vm, nav, Uri.decode(e.arguments?.getString("id") ?: ""), e.arguments?.getLong("t") ?: 0L)
+                            ViewerScreen(vm, nav, dec(e.arguments?.getString("id") ?: ""), e.arguments?.getLong("t") ?: 0L)
+                        }
+                        composable(
+                            "triage?tab={tab}&filter={filter}&sort={sort}",
+                            arguments = listOf(
+                                navArgument("tab") { type = NavType.IntType; defaultValue = 0 },
+                                navArgument("filter") { type = NavType.IntType; defaultValue = 0 },
+                                navArgument("sort") { type = NavType.BoolType; defaultValue = true }
+                            )
+                        ) { e ->
+                            com.outbox.factcheck.ui.screens.TriageScreen(vm, nav, e.arguments?.getInt("tab") ?: 0, e.arguments?.getInt("filter") ?: 0, e.arguments?.getBoolean("sort") ?: true)
                         }
                         composable("log") { LogScreen(vm, nav) }
                         composable("settings") { SettingsScreen(vm, nav) }
