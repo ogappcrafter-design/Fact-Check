@@ -66,7 +66,7 @@ class Detectors : Closeable {
     suspend fun body(v: VariantImage, minLikelihood: Float): BodyObs? {
         val bmp = v.bitmap
         val p = runCatching { pose.process(InputImage.fromBitmap(bmp, 0)).await() }.getOrNull() ?: return null
-        val pts = torso.mapNotNull { p.getPoseLandmark(it) }.filter { it.inFrameLikelihood >= 0.6f }
+        val pts = torso.toList().mapNotNull { p.getPoseLandmark(it) }.filter { it.inFrameLikelihood >= 0.6f }
         if (pts.size < 4) return null
         val likelihood = pts.map { it.inFrameLikelihood }.average().toFloat()
         if (likelihood < minLikelihood) return null
