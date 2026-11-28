@@ -88,6 +88,9 @@ fun HomeScreen(vm: MainViewModel, nav: NavController) {
     val stats by vm.stats.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> uri?.let(vm::addFolder) }
+    val counts by vm.folderCounts.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.pickFolder.collect { folderLauncher.launch(null) } }
+    androidx.compose.runtime.LaunchedEffect(scan.running) { if (!scan.running) vm.refreshFolders() }
 
     Backdrop(intensity = if (scan.running) 1.5f else 1f) {
         Column(
@@ -132,7 +135,20 @@ fun HomeScreen(vm: MainViewModel, nav: NavController) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Folder, null, tint = FC.Cyan, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text(vm.folderLabel(f), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Column(Modifier.weight(1f)) {
+                            Text(vm.folderLabel(f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val n = counts[f]
+                            Text(
+                                when {
+                                    n == null -> "Counting…"
+                                    n < 0 -> "No access. Remove it and add it again."
+                                    n == 0 -> "No photos or videos in here. Pick a different folder."
+                                    else -> "%,d photos & videos".format(n)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = when { n == null -> FC.Muted; n <= 0 -> FC.Red; else -> FC.Lime }
+                            )
+                        }
                         Icon(Icons.Rounded.Close, "Remove", tint = FC.Muted, modifier = Modifier.size(20.dp).clickable { vm.removeFolder(f) })
                     }
                 }
@@ -199,16 +215,19 @@ private fun Idle(scan: ScanState, hasFolders: Boolean, onStart: () -> Unit, onRe
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Reticle(Modifier.size(150.dp), active = false)
         Spacer(Modifier.height(12.dp))
+        val problem = scan.lastSummary.startsWith("No ") || scan.lastSummary.startsWith("Lost") || scan.lastSummary.startsWith("Scan hit") || scan.lastSummary.startsWith("All ")
         Text(
             when {
-                !hasFolders -> "Add a folder below, then start."
-                scan.lastSummary.isNotBlank() -> "Last scan: ${scan.lastSummary}"
+                !hasFolders -> "Pick the folder that has your photos and videos."
+                scan.lastSummary.isNotBlank() -> if (problem) scan.lastSummary else "Last scan: ${scan.lastSummary}"
                 else -> "Ready when you are."
             },
-            style = MaterialTheme.typography.bodyMedium, color = FC.Muted
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (problem) FC.Amber else FC.Muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         Spacer(Modifier.height(14.dp))
-        NeonButton("Start scan", onStart, icon = Icons.Rounded.PlayArrow, enabled = hasFolders, modifier = Modifier.fillMaxWidth())
+        NeonButton(if (hasFolders) "Start scan" else "Pick a folder to start", onStart, icon = Icons.Rounded.PlayArrow, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
         NeonButton("Re-check everything", onRescan, icon = Icons.Rounded.Refresh, filled = false, enabled = hasFolders, color = FC.Violet, modifier = Modifier.fillMaxWidth())
     }

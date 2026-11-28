@@ -21,7 +21,8 @@ object ScanScheduler {
             .setConstraints(Constraints.Builder().setRequiresCharging(chargingOnly).build())
             .apply { if (!chargingOnly) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
             .build()
-        WorkManager.getInstance(ctx).enqueueUniqueWork(UNIQUE, ExistingWorkPolicy.KEEP, req)
+        // REPLACE clears any stale queued job that would otherwise block this one forever.
+        WorkManager.getInstance(ctx).enqueueUniqueWork(UNIQUE, if (ScanEngine.isBusy) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE, req)
     }
 
     fun stop(ctx: Context) = WorkManager.getInstance(ctx).cancelUniqueWork(UNIQUE)

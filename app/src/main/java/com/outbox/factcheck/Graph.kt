@@ -5,6 +5,10 @@ import android.graphics.Bitmap
 import com.outbox.factcheck.data.Repository
 import com.outbox.factcheck.data.Settings
 import com.outbox.factcheck.storage.SafStorage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Live state of a running scan, for the dashboard. In-process only. */
@@ -30,6 +34,9 @@ object Graph {
     lateinit var repo: Repository; private set
     lateinit var storage: SafStorage; private set
     val scan = MutableStateFlow(ScanState())
+    /** Lives as long as the app process; used when Android won't start the background job. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Volatile var inAppScan: Job? = null
 
     fun init(context: Context) {
         val app = context.applicationContext
