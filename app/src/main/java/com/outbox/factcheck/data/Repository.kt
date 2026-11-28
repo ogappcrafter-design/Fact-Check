@@ -51,13 +51,13 @@ class Repository(context: Context) {
     private var lastPersist = 0L
     private var dirty = false
 
-    /** Scans call this per file; disk writes are batched (max every 2s) so huge folders stay fast. */
+    /** Scans call this per file; disk writes are batched (max every 4s) so huge folders stay fast. */
     fun upsert(record: MediaRecord) = synchronized(lock) {
         val next = _records.value + (record.id to record)
         _records.value = next
         dirty = true
         val now = System.currentTimeMillis()
-        if (now - lastPersist > 2000) { persist(next); lastPersist = now; dirty = false }
+        if (now - lastPersist > 4000) { persist(next); lastPersist = now; dirty = false }
     }
 
     fun flush() = synchronized(lock) {

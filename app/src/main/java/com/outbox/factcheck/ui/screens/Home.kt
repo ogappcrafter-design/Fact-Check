@@ -52,6 +52,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,6 +101,8 @@ fun HomeScreen(vm: MainViewModel, nav: NavController) {
                 Spacer(Modifier.width(8.dp))
                 OrbButton(Icons.Rounded.Settings, { nav.navigate("settings") }, color = FC.Magenta, contentDescription = "Settings")
             }
+
+            AlertsOffBanner()
 
             ScanHero(scan, hasFolders = prefs.folders.isNotEmpty(), onStart = { vm.startScan(false) }, onRescan = { vm.startScan(true) }, onStop = vm::stopScan)
 
@@ -265,5 +268,29 @@ private fun StatTile(label: String, value: Int, color: Color, modifier: Modifier
     Glass(modifier, accent = color, padding = 14.dp, onClick = onClick) {
         Text("$value", fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 26.sp, color = color)
         Text(label, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = 1.2.sp, color = FC.Muted)
+    }
+}
+
+@Composable
+private fun AlertsOffBanner() {
+    if (android.os.Build.VERSION.SDK_INT < 33) return
+    val ctx = LocalContext.current
+    var granted by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        if (!ok) ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    if (granted) return
+    Glass(Modifier.fillMaxWidth(), accent = FC.Amber, padding = 14.dp, onClick = { launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Settings, null, tint = FC.Amber, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Alerts are off", style = MaterialTheme.typography.titleSmall, color = FC.Amber)
+                Text("You won't get pinged when something's flagged. Tap to turn them on.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }

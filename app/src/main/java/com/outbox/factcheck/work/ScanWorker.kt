@@ -85,15 +85,24 @@ class ScanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                         // Old previews are left to the garbage collector: the screen may still be drawing them.
                         Graph.scan.value = Graph.scan.value.copy(fileFraction = p.fraction, currentPass = p.pass, preview = p.preview ?: Graph.scan.value.preview)
                     }
+                    val prev = repo.get(base.id)
+                    val ruledOut = prev?.dismissed == true
                     val isFlag = out.score >= prefs.sensitivity.threshold
+                    // Cleared files keep no snapshots — this app exists to save space, not eat it.
+                    if (!isFlag) out.hits.forEach { java.io.File(it.imagePath).delete() }
+                    prev?.hits?.forEach { old -> if (out.hits.none { it.imagePath == old.imagePath }) java.io.File(old.imagePath).delete() }
                     var rec = base.copy(
                         status = if (isFlag) Status.FLAGGED else Status.CLEARED,
-                        score = out.score, reasons = out.reasons, hits = if (isFlag) out.hits else out.hits.take(1),
+                        starred = prev?.starred == true, dismissed = ruledOut,
+                        score = out.score, reasons = out.reasons, hits = if (isFlag) out.hits else emptyList(),
                         durationMs = out.durationMs, framesExamined = out.framesExamined, passes = out.passes,
                         takenAt = out.takenAt, location = out.location, device = out.device, scannedAt = System.currentTimeMillis()
                     )
                     repo.upsert(rec)
-                    if (isFlag) {
+                    if (isFlag && ruledOut) {
+                        cleared++
+                        repo.log("STILL_RULED_OUT", doc.name, out.score.toString(), null, "Signals found again, but you ruled this one out before")
+                    } else if (isFlag) {
                         flagged++
                         repo.log("FLAGGED", doc.name, out.score.toString(), null, out.reasons.take(3).joinToString(" | ") { it.text })
                         if (prefs.autoMove) {

@@ -80,7 +80,10 @@ class SafStorage(private val context: Context) : FileOps<Doc> {
     }
 
     /** Review folder at the top of the picked tree, hidden from the gallery with .nomedia. */
+    private val reviewCache = java.util.concurrent.ConcurrentHashMap<String, Doc>()
+
     fun reviewDir(treeUri: Uri): Doc? {
+        reviewCache[treeUri.toString()]?.let { cached -> if (query(treeUri, cached.docId) != null) return cached }
         val root = root(treeUri) ?: return null
         val existing = children(root).firstOrNull { it.mime == Document.MIME_TYPE_DIR && it.name == REVIEW_DIR }
         val dir = existing ?: runCatching {
@@ -89,6 +92,7 @@ class SafStorage(private val context: Context) : FileOps<Doc> {
         if (children(dir).none { it.name == ".nomedia" }) {
             runCatching { DocumentsContract.createDocument(cr, dir.uri, "application/octet-stream", ".nomedia") }
         }
+        reviewCache[treeUri.toString()] = dir
         return dir
     }
 
